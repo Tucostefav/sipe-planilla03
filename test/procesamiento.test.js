@@ -145,7 +145,11 @@ test('Informe 03: ID_PLANILLA sale del "Código planilla" del detalle subido', a
   // Sin código en el detalle ni en la empresa: columna vacía con aviso.
   const sin = construirInforme03({ ...d, empresa: { ...d.empresa, codigoPlanilla: '' } }, { idPlanilla: '', buscarEmpleado: () => null });
   assert.equal(sin.filas[0].ID_PLANILLA, '');
-  assert.ok(sin.avisos.some((a) => a.tipo === 'empresa'));
+  assert.ok(sin.avisos.some((a) => a.tipo === 'empresa' && a.texto.includes('no trae')));
+  // Un mes guardado antes de leer el código (sin el campo) pide volver a subir el desglose.
+  const { codigoPlanilla, ...viejo } = d.empresa;
+  const antes = construirInforme03({ ...d, empresa: viejo }, { idPlanilla: '', buscarEmpleado: () => null });
+  assert.ok(antes.avisos.some((a) => a.tipo === 'empresa' && a.texto.includes('Vuelve a subir')));
 });
 
 test('Informe 03: sin tipo de documento en el detalle, el pasaporte se deduce del formato', () => {

@@ -84,7 +84,9 @@ async function parseDetalleCSS(input) {
     throw new Error('El archivo no parece un detalle de planilla de la CSS (falta el título "DESGLOSE DE REPORTE DE EMPLEADOS DE PLANILLA").');
   }
 
-  const empresa = {};
+  // codigoPlanilla siempre queda definido (vacío si no viene) para distinguir los meses
+  // cargados antes de que se leyera este campo.
+  const empresa = { codigoPlanilla: '' };
   const totales = {};
   const empleados = [];
   const avisos = [];
