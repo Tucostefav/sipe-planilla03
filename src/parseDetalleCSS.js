@@ -22,6 +22,11 @@ const CONCEPTOS = [
   ['GASTO_REPRESENTACION', (n) => n.includes('representacion')],
 ];
 
+function esEtiquetaCodigoPlanilla(et) {
+  if (!et.includes('planilla') || et.includes('desglose') || et.includes('totales')) return false;
+  return /\b(codigo|cod|id|numero|no|nro|n)\b/.test(et.replace(/[.:#º°]/g, ' '));
+}
+
 function codigoConcepto(nombre) {
   const n = norm(nombre);
   const hit = CONCEPTOS.find(([, test]) => test(n));
@@ -140,7 +145,16 @@ async function parseDetalleCSS(input) {
       if (e === 'ruc') empresa.ruc = j;
       if (e === 'patronal') empresa.patronal = j;
       // "Código planilla" de la CSS: es el ID_PLANILLA del Informe 03 (no viene en los detalles viejos).
-      if (e.startsWith('codigo') && e.includes('planilla')) empresa.codigoPlanilla = String(j).trim();
+      // La etiqueta puede estar en cualquier columna y escrita de varias formas
+      // ("Código planilla", "Cod. Planilla", "ID Planilla", "No. Planilla").
+      if (!empresa.codigoPlanilla) {
+        for (let k = 2; k <= 20; k++) {
+          const et = norm(txt(r, k));
+          if (!esEtiquetaCodigoPlanilla(et)) continue;
+          const v = valorDe(r, k).replace(/\s+/g, '');
+          if (/^\d+$/.test(v)) { empresa.codigoPlanilla = v; break; }
+        }
+      }
       if (e === 'telefono') empresa.telefono = j;
       if (e === 'tasa de riesgo') empresa.tasaRiesgo = toNumber(j);
       continue;
