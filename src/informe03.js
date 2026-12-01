@@ -94,7 +94,12 @@ function construirInforme03(detalle, { idPlanilla: idEmpresa, buscarEmpleado }) 
       if (!pasaporte && !tieneDV) avisos.push({ cedula: e.cedula, tipo: 'dv', texto: `${e.cedula}: no tiene DV en el maestro; se puso 0.` });
       return f;
     });
-  if (!idPlanilla) avisos.unshift({ tipo: 'empresa', texto: 'El detalle no trae "Código planilla" y la empresa no tiene ID_PLANILLA configurado; la columna A queda vacía.' });
+  if (!idPlanilla) {
+    const cargadoAntes = !(detalle.empresa && 'codigoPlanilla' in detalle.empresa);
+    avisos.unshift({ tipo: 'empresa', texto: cargadoAntes
+      ? 'Este mes se cargó antes de que la app leyera el "Código planilla". Vuelve a subir el desglose de la CSS para que el ID_PLANILLA salga en la columna A.'
+      : 'El detalle no trae "Código planilla" y la empresa no tiene ID_PLANILLA configurado; la columna A queda vacía.' });
+  }
 
   const suma = (c) => round2(filas.reduce((s, f) => s + (Number(f[c]) || 0), 0));
   const cuadres = [
