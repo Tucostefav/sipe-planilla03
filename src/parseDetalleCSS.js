@@ -139,6 +139,8 @@ async function parseDetalleCSS(input) {
       if (nb.startsWith('mes c')) empresa.mesCuota = c;
       if (e === 'ruc') empresa.ruc = j;
       if (e === 'patronal') empresa.patronal = j;
+      // "Código planilla" de la CSS: es el ID_PLANILLA del Informe 03 (no viene en los detalles viejos).
+      if (e.startsWith('codigo') && e.includes('planilla')) empresa.codigoPlanilla = String(j).trim();
       if (e === 'telefono') empresa.telefono = j;
       if (e === 'tasa de riesgo') empresa.tasaRiesgo = toNumber(j);
       continue;
