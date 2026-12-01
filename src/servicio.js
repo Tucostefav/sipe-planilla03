@@ -45,7 +45,8 @@ class Servicio {
       razonSocial: detalle.empresa.razonSocial,
       nombreComercial: detalle.empresa.nombreComercial,
       patronal: detalle.empresa.patronal,
-      idPlanilla: (previa && previa.idPlanilla) || '',
+      // El "Código planilla" del detalle manda; si no viene, se queda el que ya estaba configurado.
+      idPlanilla: detalle.empresa.codigoPlanilla || (previa && previa.idPlanilla) || '',
     });
     const id = `${ruc}|${detalle.periodo}`;
     const reemplazo = !!(await this.store.get('detalles', id));

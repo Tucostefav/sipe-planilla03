@@ -19,7 +19,7 @@ const EMPLEADOS = [
     novedad: ['Aviso Entrada', '1 de agosto de 2026', ''] },
 ];
 
-async function crearDetalleEjemplo(destino, mesCuota = 'Agosto 2026', empleados = EMPLEADOS) {
+async function crearDetalleEjemplo(destino, mesCuota = 'Agosto 2026', empleados = EMPLEADOS, { codigoPlanilla } = {}) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Sheet1');
   const set = (r, c, v) => { ws.getRow(r).getCell(c).value = v; };
@@ -27,6 +27,7 @@ async function crearDetalleEjemplo(destino, mesCuota = 'Agosto 2026', empleados 
   set(1, 2, 'DESGLOSE DE REPORTE DE EMPLEADOS DE PLANILLA CAJA DE SEGUROSOCIAL');
   set(2, 2, 'Razon social'); set(2, 3, 'EMPRESA DEMO,S.A.'); set(2, 5, 'RUC'); set(2, 10, '1234-5-67890');
   set(3, 2, 'Nombre Comercial'); set(3, 3, 'EMPRESA DEMO,S.A.');
+  if (codigoPlanilla) { set(3, 5, 'Código planilla'); set(3, 6, 'Código planilla'); set(3, 8, codigoPlanilla); }
   set(4, 2, 'Grupo de Empleados'); set(4, 3, '11111'); set(4, 5, 'Patronal'); set(4, 10, '87-000-00000');
   set(5, 2, 'Dirección'); set(5, 3, 'CIUDAD DE PANAMA'); set(5, 5, 'Teléfono'); set(5, 10, '2000000');
   set(6, 2, 'Mes couta'); set(6, 3, mesCuota); set(6, 5, 'Tasa de Riesgo'); set(6, 10, '0.0364');

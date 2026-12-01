@@ -39,12 +39,26 @@ function documentoPasaporte(numero) {
   return n.startsWith('PAS') ? n : `PAS${n}`;
 }
 
+// ¿El documento es pasaporte? Se usa lo que dice el detalle ("Cédula" / "Pasaporte").
+// Si no lo dice, se deduce del formato: la cédula panameña lleva guiones (8-794-85, E-8-153783,
+// PE-10-123) y el pasaporte no (T764929, 128441934) o ya viene con "PAS".
+function esPasaporte(numero, tipoDocumento) {
+  const t = String(tipoDocumento || '');
+  if (t.startsWith('pasaporte')) return true;
+  if (t.startsWith('cedula')) return false;
+  const n = String(numero || '').toUpperCase().replace(/\s+/g, '');
+  if (!n) return false;
+  return n.startsWith('PAS') || !n.includes('-');
+}
+
 /**
  * Arma las filas del Informe 03 a partir de un mes del detalle de la CSS.
  * @param {object} detalle resultado de parseDetalleCSS
  * @param {object} opts { idPlanilla, buscarEmpleado(cedula) -> {nombreCompleto, dv} | null }
  */
-function construirInforme03(detalle, { idPlanilla, buscarEmpleado }) {
+function construirInforme03(detalle, { idPlanilla: idEmpresa, buscarEmpleado }) {
+  // El ID_PLANILLA sale del "Código planilla" del detalle subido; si no lo trae, el de la empresa.
+  const idPlanilla = (detalle.empresa && detalle.empresa.codigoPlanilla) || idEmpresa;
   const avisos = [];
   const filas = detalle.empleados
     .slice()
@@ -56,7 +70,7 @@ function construirInforme03(detalle, { idPlanilla, buscarEmpleado }) {
       f.PERIODO = Number(detalle.periodo);
       // Pasaporte (extranjeros sin cédula): TIPO 2, el número con "PAS" delante y sin DV.
       // Cédula (incluida la E- de extranjero residente): TIPO 1 con su DV.
-      const pasaporte = e.tipoDocumento === 'pasaporte';
+      const pasaporte = esPasaporte(e.cedula, e.tipoDocumento);
       const tieneDV = m && m.dv !== undefined && m.dv !== null && m.dv !== '';
       f.TIPO = pasaporte ? 2 : 1;
       f.NUMERO_DOCUMENTO = pasaporte ? documentoPasaporte(e.cedula) : e.cedula;
@@ -80,7 +94,7 @@ function construirInforme03(detalle, { idPlanilla, buscarEmpleado }) {
       if (!pasaporte && !tieneDV) avisos.push({ cedula: e.cedula, tipo: 'dv', texto: `${e.cedula}: no tiene DV en el maestro; se puso 0.` });
       return f;
     });
-  if (!idPlanilla) avisos.unshift({ tipo: 'empresa', texto: 'La empresa no tiene ID_PLANILLA configurado; la columna A queda vacía.' });
+  if (!idPlanilla) avisos.unshift({ tipo: 'empresa', texto: 'El detalle no trae "Código planilla" y la empresa no tiene ID_PLANILLA configurado; la columna A queda vacía.' });
 
   const suma = (c) => round2(filas.reduce((s, f) => s + (Number(f[c]) || 0), 0));
   const cuadres = [
@@ -156,4 +170,4 @@ async function excelInforme03({ ruc, periodo, filas }) {
   return wb.xlsx.writeBuffer();
 }
 
-module.exports = { COLUMNAS, documentoPasaporte, construirInforme03, excelInforme03, nombreArchivoInforme03 };
+module.exports = { COLUMNAS, documentoPasaporte, esPasaporte, construirInforme03, excelInforme03, nombreArchivoInforme03 };

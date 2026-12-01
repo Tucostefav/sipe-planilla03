@@ -8,7 +8,7 @@ const path = require('path');
 const ExcelJS = require('exceljs');
 const { parseDetalleCSS, codigoConcepto } = require('../src/parseDetalleCSS');
 const { isrGastoRepresentacion, separarIsr } = require('../src/isr');
-const { construirInforme03, excelInforme03, COLUMNAS, documentoPasaporte } = require('../src/informe03');
+const { construirInforme03, excelInforme03, COLUMNAS, documentoPasaporte, esPasaporte } = require('../src/informe03');
 const { crearDetalleEjemplo } = require('../scripts/crearDetalleEjemplo');
 const { construirPlanilla03, excelPlanilla03, isrAnual, clasificarNovedad } = require('../src/planilla03');
 const { construirTalonarios, excelTalonarios, pdfTalonarios } = require('../src/talonarios');
@@ -128,6 +128,36 @@ test('Informe 03: pasaporte con TIPO 2, "PAS" delante y sin DV; cédula E- con T
   const fila = [5, 6].find((r) => ws.getCell(`D${r}`).value === 'PAST764929');
   assert.equal(ws.getCell(`C${fila}`).value, 2);
   assert.equal(ws.getCell(`E${fila}`).value, null);
+});
+
+test('Informe 03: ID_PLANILLA sale del "Código planilla" del detalle subido', async () => {
+  const destino = path.join(os.tmpdir(), `detalle_codigo_${process.pid}.xlsx`);
+  await crearDetalleEjemplo(destino, 'Octubre 2026', [
+    { ss: '', cedula: '8-794-85', apellido: 'PEREZ', nombre: 'ANA', sexo: 'Femenino', comp: [['Sueldo', 800, 800]] },
+  ], { codigoPlanilla: '75948516' });
+  const d = await parseDetalleCSS(destino);
+  fs.unlinkSync(destino);
+  assert.equal(d.empresa.codigoPlanilla, '75948516');
+  // El del detalle manda sobre el configurado en la empresa.
+  const inf = construirInforme03(d, { idPlanilla: '999', buscarEmpleado: () => null });
+  assert.equal(inf.filas[0].ID_PLANILLA, 75948516);
+  assert.ok(!inf.avisos.some((a) => a.tipo === 'empresa'));
+  // Sin código en el detalle ni en la empresa: columna vacía con aviso.
+  const sin = construirInforme03({ ...d, empresa: { ...d.empresa, codigoPlanilla: '' } }, { idPlanilla: '', buscarEmpleado: () => null });
+  assert.equal(sin.filas[0].ID_PLANILLA, '');
+  assert.ok(sin.avisos.some((a) => a.tipo === 'empresa'));
+});
+
+test('Informe 03: sin tipo de documento en el detalle, el pasaporte se deduce del formato', () => {
+  assert.equal(esPasaporte('T764929', ''), true);
+  assert.equal(esPasaporte('128441934', ''), true);
+  assert.equal(esPasaporte('PAST764929', ''), true);
+  assert.equal(esPasaporte('8-794-85', ''), false);
+  assert.equal(esPasaporte('E-8-153783', ''), false);
+  assert.equal(esPasaporte('PE-10-123', ''), false);
+  assert.equal(esPasaporte('8-794-85', 'pasaporte'), true, 'lo que dice el detalle manda');
+  assert.equal(esPasaporte('T764929', 'cedula'), false);
+  assert.equal(documentoPasaporte('PAST764929'), 'PAST764929', 'no repite el PAS');
 });
 
 test('Informe 03: Excel con formato DGI', async () => {
